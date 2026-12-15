@@ -28,12 +28,32 @@ export interface Alerta { tipo: string; nivel: NivelAlerta; detalle: string }
 export interface CarreraMatch { nombre: string; area: string; compat: number; universidades: string[] }
 export interface Respuesta { modulo: number; pregunta: string; respuesta: string }
 export type EstadoDecision = "Carrera definida" | "Entre 2 o 3 opciones" | "Sigue explorando";
+export type Plan = "Universidad" | "Estudiar y trabajar" | "Carrera terciaria" | "Estudiar en el exterior" | "Año sabático / no definido";
+export const UNIV_PUBLICAS = ["UBA", "UNSAM", "UNLP"];
+export const AREAS_STEM = ["Ingeniería y Tecnología", "Ciencias Exactas y Naturales"];
+export const GRUPOS_AREA: Record<string, string> = {
+  "Ingeniería y Tecnología": "STEM (Ingeniería y Exactas)",
+  "Ciencias Exactas y Naturales": "STEM (Ingeniería y Exactas)",
+  "Ciencias de la Salud": "Salud",
+  "Economía y Negocios": "Negocios y Derecho",
+  "Derecho y Ciencias Políticas": "Negocios y Derecho",
+  "Diseño y Arquitectura": "Arte, Diseño y Comunicación",
+  "Comunicación y Medios": "Arte, Diseño y Comunicación",
+  "Ciencias Sociales y Humanidades": "Sociales y Educación",
+  "Deporte y Actividad Física": "Deporte y Turismo",
+  "Turismo y Gastronomía": "Deporte y Turismo",
+};
 
 export interface Alumno {
   id: string;
   nombre: string;
   apellido: string;
   division: "5.º A" | "5.º B";
+  genero: "F" | "M";
+  ideaInicial: string | null; // área que tenía en mente al empezar (null = no tenía idea)
+  plan: Plan;
+  primeraUniversidad: string | null;
+  fuerteEnMateriaClave: boolean;
   estado: Estado;
   modulo: number; // módulos completados (0..13)
   inicio: Date | null;
@@ -109,6 +129,23 @@ export const AREAS: Area[] = [
     materias: ["Geografía", "Inglés"], universidades: ["UADE", "Universidad de Palermo", "UCA"] },
 ];
 
+export const MATERIA_CLAVE: Record<string, string> = {
+  "Ingeniería y Tecnología": "Matemática", "Economía y Negocios": "Matemática", "Ciencias de la Salud": "Biología",
+  "Derecho y Ciencias Políticas": "Lengua y Literatura", "Diseño y Arquitectura": "Arte", "Comunicación y Medios": "Lengua y Literatura",
+  "Ciencias Sociales y Humanidades": "Historia", "Ciencias Exactas y Naturales": "Química", "Deporte y Actividad Física": "Educación Física",
+  "Turismo y Gastronomía": "Inglés",
+};
+const P_FUERTE: Record<string, number> = {
+  "Ingeniería y Tecnología": 0.5, "Economía y Negocios": 0.42, "Ciencias de la Salud": 0.62, "Derecho y Ciencias Políticas": 0.75,
+  "Diseño y Arquitectura": 0.7, "Comunicación y Medios": 0.8, "Ciencias Sociales y Humanidades": 0.7, "Ciencias Exactas y Naturales": 0.6,
+  "Deporte y Actividad Física": 0.9, "Turismo y Gastronomía": 0.6,
+};
+const TODAS_MATERIAS = ["Matemática", "Física", "Química", "Biología", "Historia", "Geografía", "Lengua y Literatura", "Inglés", "Arte", "Economía", "Filosofía", "Educación Física"];
+const PESO_GENERO: Record<"F" | "M", Record<string, number>> = {
+  F: { "Ingeniería y Tecnología": 0.45, "Ciencias Exactas y Naturales": 0.8, "Ciencias de la Salud": 1.5, "Comunicación y Medios": 1.3, "Ciencias Sociales y Humanidades": 1.6, "Diseño y Arquitectura": 1.3, "Deporte y Actividad Física": 0.5 },
+  M: { "Ingeniería y Tecnología": 1.6, "Ciencias Exactas y Naturales": 1.1, "Ciencias de la Salud": 0.65, "Ciencias Sociales y Humanidades": 0.5, "Deporte y Actividad Física": 1.6, "Economía y Negocios": 1.15 },
+};
+
 const NOMBRES_F = ["Sofía", "Valentina", "Martina", "Catalina", "Julieta", "Camila", "Lucía", "Agustina", "Josefina", "Delfina", "Emilia", "Victoria", "Malena", "Paula", "Florencia", "Milagros", "Bianca", "Olivia", "Clara", "Abril", "Pilar", "Renata", "Trinidad", "Manuela", "Isabella", "Juana", "Lola", "Guadalupe", "Mora", "Candela"];
 const NOMBRES_M = ["Santiago", "Mateo", "Tomás", "Benjamín", "Joaquín", "Lautaro", "Felipe", "Nicolás", "Juan Cruz", "Bautista", "Facundo", "Ignacio", "Lucas", "Thiago", "Agustín", "Franco", "Valentín", "Bruno", "Manuel", "Federico", "Gonzalo", "Pedro", "Ramiro", "Simón", "Dante", "Julián", "Martín", "Lorenzo", "Ezequiel", "Máximo"];
 const APELLIDOS = ["González", "Rodríguez", "Fernández", "López", "Martínez", "García", "Pérez", "Romero", "Sosa", "Álvarez", "Torres", "Ruiz", "Ramírez", "Flores", "Acosta", "Benítez", "Medina", "Herrera", "Aguirre", "Pereyra", "Gutiérrez", "Giménez", "Molina", "Silva", "Castro", "Rojas", "Ortiz", "Núñez", "Luna", "Juárez", "Cabrera", "Ríos", "Ferreyra", "Godoy", "Morales", "Domínguez", "Moreno", "Peralta", "Vega", "Carrizo", "Quiroga", "Ponce", "Vera", "Ledesma", "Iglesias", "Ibarra", "Etchegaray", "Bianchi", "Rossi", "Mancini", "Lombardi", "Costa", "Olivera", "Bravo", "Paz", "Arias", "Campos", "Figueroa", "Navarro", "Sánchez"];
@@ -140,11 +177,12 @@ const rnd = mulberry32(20261215);
 const r = (a: number, b: number) => a + rnd() * (b - a);
 const ri = (a: number, b: number) => Math.floor(r(a, b + 1));
 const pick = <T,>(arr: T[]): T => arr[Math.floor(rnd() * arr.length)];
-function pickWeighted<T extends { peso: number }>(arr: T[], excluir?: T): T {
+function pickWeighted<T extends { peso: number; nombre?: string }>(arr: T[], excluir?: T, mult?: Record<string, number>): T {
   const pool = arr.filter((x) => x !== excluir);
-  const tot = pool.reduce((s, x) => s + x.peso, 0);
+  const w = (x: T) => x.peso * (mult?.[x.nombre ?? ""] ?? 1);
+  const tot = pool.reduce((s, x) => s + w(x), 0);
   let n = rnd() * tot;
-  for (const x of pool) { n -= x.peso; if (n <= 0) return x; }
+  for (const x of pool) { n -= w(x); if (n <= 0) return x; }
   return pool[pool.length - 1];
 }
 function shuffle<T>(arr: T[]): T[] {
@@ -209,6 +247,14 @@ function sintesis(nombre: string, a1: Area, a2: Area, codigo: string, g: string[
   return `${nombre} muestra un perfil ${codigo.split("").map((k) => RIASEC_NOMBRES[k as RiasecKey].toLowerCase()).slice(0, 2).join("-")}, con mayor afinidad por el área de ${a1.nombre} y un interés complementario en ${a2.nombre}. Se destacan sus inteligencias ${g[0].toLowerCase()} y ${g[1].toLowerCase()}. Se recomienda profundizar en las carreras de mayor compatibilidad, visitar las universidades sugeridas y conversar con profesionales del área antes de la inscripción.`;
 }
 
+const PESO_UNIV: Record<string, number> = { UBA: 3.2, UTDT: 1.2, Austral: 1, UCA: 1, UdeSA: 0.9, ITBA: 1, UADE: 0.8, UNSAM: 0.8, UNLP: 0.6 };
+function primeraOpcion(us: string[]): string {
+  const tot = us.reduce((s, u) => s + (PESO_UNIV[u] ?? 0.7), 0);
+  let n = rnd() * tot;
+  for (const u of us) { n -= PESO_UNIV[u] ?? 0.7; if (n <= 0) return u; }
+  return us[0];
+}
+
 // ---------- Generación ----------
 function generar(): Alumno[] {
   const N = 60;
@@ -217,6 +263,11 @@ function generar(): Alumno[] {
     ...Array(42).fill("completado"), ...Array(14).fill("en_curso"), ...Array(4).fill("sin_iniciar"),
   ]);
   const nombresF = shuffle(NOMBRES_F), nombresM = shuffle(NOMBRES_M), apellidos = shuffle(APELLIDOS);
+  // Cupos de área principal por género (30 y 30), para una distribución realista
+  const cupo = (c: [string, number][]) => shuffle(c.flatMap(([n, k]) => Array(k).fill(n) as string[]));
+  const areasF = cupo([["Ciencias de la Salud", 7], ["Economía y Negocios", 5], ["Ciencias Sociales y Humanidades", 4], ["Comunicación y Medios", 4], ["Diseño y Arquitectura", 3], ["Derecho y Ciencias Políticas", 3], ["Ingeniería y Tecnología", 2], ["Ciencias Exactas y Naturales", 1], ["Turismo y Gastronomía", 1]]);
+  const planes = cupo([["Universidad", 38], ["Estudiar y trabajar", 11], ["Carrera terciaria", 4], ["Estudiar en el exterior", 3], ["Año sabático / no definido", 4]]) as Plan[];
+  const areasM = cupo([["Ingeniería y Tecnología", 8], ["Economía y Negocios", 7], ["Derecho y Ciencias Políticas", 3], ["Ciencias de la Salud", 3], ["Deporte y Actividad Física", 3], ["Ciencias Exactas y Naturales", 2], ["Diseño y Arquitectura", 2], ["Comunicación y Medios", 1], ["Turismo y Gastronomía", 1]]);
   const alumnos: Alumno[] = [];
 
   for (let i = 0; i < N; i++) {
@@ -224,8 +275,13 @@ function generar(): Alumno[] {
     const nombre = fem ? nombresF[Math.floor(i / 2)] : nombresM[Math.floor(i / 2)];
     const apellido = apellidos[i];
     const estado = estados[i];
-    const a1 = pickWeighted(AREAS);
-    const a2 = pickWeighted(AREAS, a1);
+    const genero: "F" | "M" = fem ? "F" : "M";
+    const a1 = AREAS.find((x) => x.nombre === (fem ? areasF : areasM)[Math.floor(i / 2)])!;
+    const a2 = pickWeighted(AREAS, a1, PESO_GENERO[genero]);
+    const xIdea = rnd();
+    const ideaInicial: string | null = xIdea < 0.3 ? null : xIdea < 0.72 ? a1.nombre : pick(AREAS.filter((x) => x !== a1)).nombre;
+    const fuerteEnMateriaClave = rnd() < P_FUERTE[a1.nombre];
+    const plan = planes[i];
 
     // RIASEC
     const riasec: Record<RiasecKey, number> = { R: ri(20, 50), I: ri(20, 50), A: ri(20, 50), S: ri(20, 50), E: ri(20, 50), C: ri(20, 50) };
@@ -243,7 +299,12 @@ function generar(): Alumno[] {
     const extra = shuffle(GARDNER.filter((x) => !g.includes(x)))[0];
     const gardner = [g[0], g[1], extra];
 
-    const materias = Array.from(new Set([pick(a1.materias), pick(a2.materias), ...(rnd() < 0.35 ? ["Inglés"] : [])]));
+    const clave = MATERIA_CLAVE[a1.nombre];
+    const materias = Array.from(new Set([
+      ...(fuerteEnMateriaClave ? [clave] : []),
+      pick(TODAS_MATERIAS.filter((m) => m !== clave)),
+      pick(a2.materias.filter((m) => m !== clave).length ? a2.materias.filter((m) => m !== clave) : ["Inglés"]),
+    ]));
 
     // Carreras: 4 del área principal, 2 de la secundaria
     const c1 = shuffle(a1.carreras).slice(0, 4), c2 = shuffle(a2.carreras).slice(0, 2);
@@ -269,8 +330,8 @@ function generar(): Alumno[] {
       } else {
         modulo = ri(2, 11);
         const diasDesde = Math.round((HOY.getTime() - inicio.getTime()) / 86400000);
-        ult = addDays(inicio, ri(Math.min(3, diasDesde), Math.max(3, diasDesde - 1)));
-        if (ult > HOY) ult = addDays(HOY, -1);
+        ult = addDays(HOY, -ri(1, Math.min(17, Math.max(1, diasDesde - 2))));
+        if (ult < inicio) ult = addDays(inicio, 1);
         horas = (modulo / TOTAL_MODULOS) * r(2.2, 3.4);
       }
     }
@@ -290,9 +351,10 @@ function generar(): Alumno[] {
       if (p.modulo > modulo) continue;
       let resp = "";
       if (p.tipo === "likert") resp = pick(LIKERT.slice(1));
+      else if (p.pregunta.startsWith("¿Quiénes influyen")) { const x = rnd(); resp = x < 0.42 ? "Mi familia" : x < 0.58 ? "Nadie en particular" : x < 0.73 ? "Profesores" : x < 0.87 ? "Amigos" : "Redes sociales"; }
       else if (p.tipo === "opcion") resp = pick(p.opciones!);
       else if (p.tipo === "claridad") resp = String(p.modulo === 2 ? claridadInicial : claridadFinal);
-      else if (p.modulo === 2) resp = rnd() < 0.3 ? "No tengo idea todavía." : `${pick(a1.carreras)}, tal vez ${pick(a2.carreras)}.`;
+      else if (p.modulo === 2) resp = ideaInicial === null ? "No tengo idea todavía." : `${pick(AREAS.find((x) => x.nombre === ideaInicial)!.carreras)}, tal vez algo más.`;
       else if (p.modulo === 6) resp = pick(TRABAJO_IDEAL[a1.nombre]);
       else if (p.modulo === 7) resp = materias.join(", ") + ".";
       else if (p.modulo === 11) resp = pick(FUTURO);
@@ -304,6 +366,8 @@ function generar(): Alumno[] {
     alumnos.push({
       id: `A${String(i + 1).padStart(3, "0")}`,
       nombre, apellido, division: i < 30 ? "5.º A" : "5.º B",
+      genero, ideaInicial, plan, fuerteEnMateriaClave,
+      primeraUniversidad: plan === "Estudiar en el exterior" ? "Universidad en el exterior" : plan === "Carrera terciaria" ? "Instituto terciario" : primeraOpcion(carreras[0].universidades),
       estado, modulo, inicio, fin, ultimaActividad: ult, horasActivas: horas,
       consentimiento, claridadInicial, claridadFinal, decision,
       alertas: [], liberadoInicial: false,

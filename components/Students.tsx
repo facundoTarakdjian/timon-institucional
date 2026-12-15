@@ -7,9 +7,12 @@ type Props = {
   alumnos: Alumno[];
   liberados: Set<string>;
   filtroInicial: string;
-  onOpen: (a: Alumno) => void;
   onLiberar: (a: Alumno) => void;
 };
+
+export function abrir(id: string, vista: "informe" | "respuestas") {
+  window.open(`/alumno/${id}/${vista}`, "_blank");
+}
 
 const orden = { alta: 0, media: 1, baja: 2 } as const;
 
@@ -24,7 +27,7 @@ export function EstadoInforme({ a, liberados }: { a: Alumno; liberados: Set<stri
   return <span className="pill ocean">Listo para liberar</span>;
 }
 
-export default function Students({ alumnos, liberados, filtroInicial, onOpen, onLiberar }: Props) {
+export default function Students({ alumnos, liberados, filtroInicial, onLiberar }: Props) {
   const [q, setQ] = useState("");
   const [filtro, setFiltro] = useState(filtroInicial || "todos");
   const [orderBy, setOrderBy] = useState<"apellido" | "avance" | "alerta">(filtroInicial === "alertas" ? "alerta" : "apellido");
@@ -71,8 +74,8 @@ export default function Students({ alumnos, liberados, filtroInicial, onOpen, on
               <th>Alumno</th>
               <th>Módulo actual</th>
               <th>Inicio</th>
-              <th>Última actividad</th>
-              <th>Completado</th>
+              <th>Últ. actividad</th>
+              <th>Compl.</th>
               <th>Consent.</th>
               <th>Alerta</th>
               <th>Informe</th>
@@ -105,7 +108,7 @@ export default function Students({ alumnos, liberados, filtroInicial, onOpen, on
                   <td>{a.consentimiento ? <span className="pill ok">Sí</span> : <span className="pill no">No</span>}</td>
                   <td>
                     {al ? (
-                      <span className={`pill ${al.nivel === "alta" ? "terra" : al.nivel === "media" ? "warn" : "ocean"}`} title={al.detalle} style={{ display: "inline-block", maxWidth: 170, overflow: "hidden", textOverflow: "ellipsis", verticalAlign: "middle" }}>
+                      <span className={`pill ${al.nivel === "alta" ? "terra" : al.nivel === "media" ? "warn" : "ocean"}`} title={al.detalle} style={{ display: "inline-block", maxWidth: 140, overflow: "hidden", textOverflow: "ellipsis", verticalAlign: "middle" }}>
                         {al.tipo}{a.alertas.length > 1 ? ` +${a.alertas.length - 1}` : ""}
                       </span>
                     ) : <span className="muted">—</span>}
@@ -113,9 +116,10 @@ export default function Students({ alumnos, liberados, filtroInicial, onOpen, on
                   <td><EstadoInforme a={a} liberados={liberados} /></td>
                   <td>
                     <div className="actions">
-                      <button className="btn" onClick={() => onOpen(a)} disabled={a.estado === "sin_iniciar"}>🔒 Ver</button>
+                      <button className="btn sm" onClick={() => abrir(a.id, "informe")} disabled={!done} title={done ? "Ver el informe (pide contraseña)" : "El informe se genera al completar el proceso"}>🔒 Informe</button>
+                      <button className="btn sm" onClick={() => abrir(a.id, "respuestas")} disabled={a.estado === "sin_iniciar"} title="Ver preguntas y respuestas en crudo (pide contraseña)">🔒 Crudo</button>
                       {done && !liberados.has(a.id) && (
-                        <button className="btn primary" onClick={() => onLiberar(a)} disabled={!a.consentimiento}
+                        <button className="btn sm primary" onClick={() => onLiberar(a)} disabled={!a.consentimiento}
                           title={a.consentimiento ? "Liberar el informe al alumno" : "Falta el consentimiento familiar"}>Liberar</button>
                       )}
                     </div>
