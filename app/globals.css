@@ -299,3 +299,90 @@ tbody tr:hover { background: #fff; }
 
 .btn.sm { padding: 6px 9px; font-size: 12px; }
 .actions { flex-wrap: nowrap; }
+
+/* ========== Responsive mobile ========== */
+
+/* -- 720px: tablets y pantallas pequeñas -- */
+@media (max-width: 720px) {
+  /* Tabs con scroll horizontal en lugar de cortarse */
+  .tabs { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; gap: 2px; padding-bottom: 1px; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex-shrink: 0; padding: 10px 14px; font-size: 13px; }
+
+  /* Header: ocultar metadatos secundarios */
+  .top-meta { display: none; }
+  .brand .word { font-size: 18px; }
+
+  /* Barras: reducir ancho del label */
+  .bar-row { grid-template-columns: minmax(80px, 140px) 1fr 44px; }
+  .gbar { grid-template-columns: 130px 1fr; gap: 8px; }
+
+  /* Vista crudo */
+  .raw-wrap { padding-left: 16px; padding-right: 16px; }
+
+  /* Viewbar: truncar subtítulo si es muy largo */
+  .viewbar .l span { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Toolbar de búsqueda */
+  .search { max-width: none; }
+}
+
+/* -- 480px: celulares -- */
+@media (max-width: 480px) {
+  /* Padding más ajustado */
+  .topbar-inner { padding-left: 14px; padding-right: 14px; padding-top: 14px; }
+  .main { padding-left: 14px; padding-right: 14px; }
+
+  /* KPIs y pares de columnas: una sola columna */
+  .g-kpi, .g-2 { grid-template-columns: 1fr; }
+
+  /* KPI: valor un poco más chico */
+  .kpi .value { font-size: 26px; }
+
+  /* Tipografía */
+  .page-head h1 { font-size: 20px; }
+  .section-title h2 { font-size: 16px; }
+  .bq { padding: 16px; }
+  .bq h3 { font-size: 16px; }
+
+  /* Claridad */
+  .clarity .big { font-size: 36px; }
+
+  /* Barras de género: label más angosto */
+  .gbar { grid-template-columns: 86px 1fr; gap: 6px; font-size: 12px; }
+
+  /* Embudo: más chico en mobile */
+  .funnel { height: 130px; }
+
+  /* Preparación: label ocupa fila entera, barra debajo */
+  .prep { grid-template-columns: 1fr 44px; row-gap: 4px; }
+  .prep > span:first-child { grid-column: 1 / -1; }
+
+  /* Botones de acciones */
+  .btn.sm { padding: 5px 8px; font-size: 11.5px; }
+  .actions { gap: 4px; }
+
+  /* Tabs */
+  .tab { font-size: 12px; padding: 9px 11px; }
+
+  /* Brand */
+  .brand .inst { font-size: 13px; }
+  .brand .inst small { font-size: 11px; }
+
+  /* Viewbar: botones más compactos */
+  .viewbar { padding: 0 12px; }
+  .viewbar .btn { padding: 5px 9px; font-size: 12px; }
+  .viewbar .l b { font-size: 13px; }
+  .viewbar .l span { max-width: 120px; }
+
+  /* Toolbar: inputs full width */
+  .toolbar { gap: 8px; }
+  .search { min-width: 0; width: 100%; max-width: none; }
+  .select { flex: 1; min-width: 130px; }
+
+  /* Drawer */
+  .drawer-head { padding: 18px 18px; }
+  .drawer-head h2 { font-size: 18px; }
+  .drawer-body { padding: 18px 18px 24px; }
+  .drawer-foot { padding: 12px 18px; }
+}
