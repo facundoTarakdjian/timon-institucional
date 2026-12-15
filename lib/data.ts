@@ -279,7 +279,7 @@ function generar(): Alumno[] {
     const a1 = AREAS.find((x) => x.nombre === (fem ? areasF : areasM)[Math.floor(i / 2)])!;
     const a2 = pickWeighted(AREAS, a1, PESO_GENERO[genero]);
     const xIdea = rnd();
-    const ideaInicial: string | null = xIdea < 0.3 ? null : xIdea < 0.72 ? a1.nombre : pick(AREAS.filter((x) => x !== a1)).nombre;
+    const ideaInicial: string | null = xIdea < 0.44 ? null : xIdea < 0.64 ? a1.nombre : pick(AREAS.filter((x) => x !== a1)).nombre;
     const fuerteEnMateriaClave = rnd() < P_FUERTE[a1.nombre];
     const plan = planes[i];
 
@@ -337,7 +337,7 @@ function generar(): Alumno[] {
     }
 
     const consentimiento = estado === "sin_iniciar" ? rnd() < 0.5 : rnd() < 0.9;
-    const claridadInicial = modulo >= 2 ? clamp(Math.round(r(1.5, 7)), 0, 10) : null;
+    const claridadInicial = modulo >= 2 ? clamp(Math.round(r(1, 5.5)), 0, 10) : null;
     let claridadFinal: number | null = null, decision: EstadoDecision | null = null;
     if (estado === "completado" && claridadInicial !== null) {
       claridadFinal = clamp(claridadInicial + ri(2, 6), 0, 10);
